@@ -53,8 +53,8 @@ footer{text-align:center;color:#888;padding:25px}
 
 <script>
 // ضع معلومات مشروع Supabase هنا
-const SUPABASE_URL = "ضع_رابط_مشروعك_هنا";
-const SUPABASE_KEY = "ضع_PUBLISHABLE_KEY_هنا";
+const SUPABASE_URL = "https://giqnerpmaiokyamyfelh.supabase.co;
+const SUPABASE_KEY = "sb_publishable_ffh1vIu0AebHO3Vpw5wobA_u0H_i4nu";
 
 const statusBox = document.getElementById("status");
 const productsBox = document.getElementById("products");
