@@ -52,10 +52,10 @@ footer{text-align:center;color:#888;padding:25px}
 <footer>ID STORE © 2026</footer>
 
 <script>
-// ضع معلومات مشروع Supabase هنا
-const SUPABASE_URL = "https://giqnerpmaiokyamyfelh.supabase.co;
-const SUPABASE_KEY = "sb_publishable_ffh1vIu0AebHO3Vpw5wobA_u0H_i4nu";
 
+// معلومات مشروع Supabase
+const SUPABASE_URL = "https://giqnerpmaiokyamyfelh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ffh1vIu0AebHO3Vpw5wobA_u0H_i4nu";
 const statusBox = document.getElementById("status");
 const productsBox = document.getElementById("products");
 const cartItemsBox = document.getElementById("cartItems");
