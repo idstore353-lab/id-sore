@@ -78,8 +78,8 @@ let products = [];
 let cart = [];
 
 if (SUPABASE_URL.startsWith("https://") &&
-    !SUPABASE_URL.includes("ضع_") &&
-    !SUPABASE_KEY.includes("ضع_")) {
+    !SUPABASE_URL.includes("https://giqnerpmaiokyamyfelh.supabase.co") &&
+    !SUPABASE_KEY.includes("sb_publishable_ffh1vIu0AebHO3Vpw5wobA_u0H_i4nu")) {
   db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   loadProducts();
 } else {
