@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ID STORE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{background:#080808;padding:22px;text-align:center;border-bottom:2px solid #20d879}
+header h1{margin:0;color:#20d879;font-size:30px}
+header p{color:#bbb;margin:8px 0 0}
+main{max-width:1000px;margin:auto;padding:18px}
+h2{color:#20d879}
+#status{text-align:center;color:#ddd;padding:20px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:#1d1d1d;border:1px solid #333;border-radius:13px;padding:13px}
+.card img{width:100%;height:190px;object-fit:cover;border-radius:9px;background:#292929}
+.card h3{margin:12px 0 6px}
+.price{color:#20d879;font-weight:bold;font-size:19px}
+select,button{width:100%;padding:12px;margin-top:10px;border-radius:8px;border:1px solid #444;font-size:15px}
+select{background:#111;color:white}
+button{background:#20d879;color:#07140d;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.cart{margin-top:35px;background:#1d1d1d;padding:17px;border-radius:12px}
+.cart-item{padding:12px 0;border-bottom:1px solid #444}
+.remove{background:#9c2929;color:white}
+footer{text-align:center;color:#888;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>ID STORE</h1>
+<p>مرحبا بيكم في متجرنا</p>
+</header>
+
+<main>
+<h2>منتجاتنا</h2>
+<div id="status">جاري تحميل المنتجات...</div>
+<div class="products" id="products"></div>
+
+<section class="cart">
+<h2>🛒 سلة المشتريات</h2>
+<div id="cartItems">السلة فارغة</div>
+<h3>المجموع: <span id="total">0</span> د.ت</h3>
+</section>
+</main>
+
+<footer>ID STORE © 2026</footer>
+
+<script>
+const SUPABASE_URL = "ضع_رابط_مشروعك_هنا";
+const SUPABASE_KEY = "ضع_PUBLISHABLE_KEY_هنا";
+
+const statusBox = document.getElementById("status");
+const productsBox = document.getElementById("products");
+const cartItemsBox = document.getElementById("cartItems");
+const totalBox = document.getElementById("total");
+
+let db;
+let cart = [];
+
+function safe(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function loadProducts(){
+  try{
+    if(SUPABASE_URL.includes("ضع_") ||
+       SUPABASE_KEY.includes("ضع_")){
+      throw new Error("أدخل رابط Supabase وPublishable Key");
+    }
+
+    db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const {data: products, error} = await db
+      .from("products")
+      .select("id,name,price,image_url")
+      .eq("active", true)
+      .order("created_at", {ascending:false});
+
+    if(error) throw error;
+
+    productsBox.innerHTML = "";
+
+    if(!products || products.length === 0){
+      statusBox.textContent = "لا توجد منتجات حاليًا.";
+      return;
+    }
+
+    for(const p of products){
+      const {data: variants, error: variantError} = await db
+        .from("product_variants")
+        .select("id,size,color,stock")
+        .eq("product_id", p.id);
+
+      if(variantError) throw variantError;
+
+      const available = (variants || []).filter(v => v.stock > 0);
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const image = p.image_url
+        ? safe(p.image_url)
+        : "";
+
+      card.innerHTML = `
+        <img src="${image}" alt="${safe(p.name)}"
+          onerror="this.style.display='none'">
+        <h3>${safe(p.name)}</h3>
+        <div class="price">${safe(p.price)} د.ت</div>
+        <select class="variant">
+          <option value="">اختار المقاس واللون</option>
+          ${available.map(v => `
+            <option value="${safe(v.id)}">
+              ${safe(v.size)} - ${safe(v.color)}
+            </option>
+          `).join("")}
+        </select>
+        <button class="add">أضف إلى السلة</button>
+      `;
+
+      card.querySelector(".add").addEventListener("click", () => {
+        const selected = card.querySelector(".variant").value;
+        if(!selected){
+          alert("اختار المقاس واللون أولاً");
+          return;
+        }
+
+        const variant = available.find(v => v.id === selected);
+        if(!variant) return;
+
+        const existing = cart.find(
+          item => item.variant.id === variant.id
+        );
+
+        if(existing){
+          if(existing.quantity >= variant.stock){
+            alert("الكمية المتوفرة غير كافية");
+            return;
+          }
+          existing.quantity++;
+        }else{
+          cart.push({
+            product:p,
+            variant:variant,
+            quantity:1
+          });
+        }
+
+        renderCart();
+      });
+
+      productsBox.appendChild(card);
+    }
+
+    statusBox.textContent = "";
+  }catch(error){
+    console.error(error);
+    statusBox.textContent =
+      "تعذّر تحميل المنتجات: " + error.message;
+  }
+}
+
+function renderCart(){
+  cartItemsBox.innerHTML = "";
+  let total = 0;
+
+  if(cart.length === 0){
+    cartItemsBox.textContent = "السلة فارغة";
+  }
+
+  cart.forEach((item,index) => {
+    const subtotal = Number(item.product.price) * item.quantity;
+    total += subtotal;
+
+    const div = document.createElement("div");
+    div.className = "cart-item";
+    div.innerHTML = `
+      <strong>${safe(item.product.name)}</strong>
+      <p>${safe(item.variant.size)} - ${safe(item.variant.color)}</p>
+      <p>الكمية: ${item.quantity}</p>
+      <p>${subtotal.toFixed(2)} د.ت</p>
+      <button class="remove">حذف</button>
+    `;
+
+    div.querySelector(".remove").addEventListener("click",()=>{
+      cart.splice(index,1);
+      renderCart();
+    });
+
+    cartItemsBox.appendChild(div);
+  });
+
+  totalBox.textContent = total.toFixed(2);
+}
+
+loadProducts();
+</script>
+</body>
+</html>
